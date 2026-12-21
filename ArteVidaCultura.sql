@@ -723,13 +723,17 @@ where ranking = 1;
 -- Consulta 7
 -- Coste de artistas frente a la recaudación estimada.
 
-select e.nombEvento,
-       sum(p.pago_Art) coste_artistas,
-       count(a.idPersona) * e.precioEv  recaudacion_estimada
-from eventos e inner join participa p on e.idEvento = p.idEvento
-left join asistente a on e.idEvento = a.idEvento
-group by e.idEvento
-having coste_artistas > recaudacion_estimada;
+-- El coste se suma por evento antes de unir: si se unen directamente participa y asistente,
+-- cada pago se cuenta una vez por asistente y la recaudación una vez por artista.
+
+with costes as (
+    select idEvento, sum(pago_Art) coste_artistas
+    from participa
+    group by idEvento
+)
+select r.nombEvento, c.coste_artistas, r.recaudacion_estimada
+from resumen_eventos r inner join costes c on r.idEvento = c.idEvento
+where c.coste_artistas > r.recaudacion_estimada;
 
 -- Consulta 8
 -- Personas con que han sido tanto asistentes como artistas.
